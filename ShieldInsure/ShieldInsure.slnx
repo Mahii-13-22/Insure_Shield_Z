@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="../ShieldInsure.Api/ShieldInsure.Api.csproj" />
+  <Project Path="ShieldInsure.csproj" />
+</Solution>
