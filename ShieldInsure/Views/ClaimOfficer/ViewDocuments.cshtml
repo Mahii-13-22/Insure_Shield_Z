@@ -4,6 +4,11 @@
     ViewData["Title"] = "View Documents";
 }
 
+@{
+    // API base used for serving uploaded files (use http because the API runs on http in development)
+    var apiBase = "http://localhost:5220";
+}
+
 <div class="container mt-4">
     <h2>Documents for Claim #@Model.ClaimId</h2>
     <hr />
@@ -17,7 +22,7 @@
                     <div class="card">
                         <div class="card-body">
                             <h5 class="card-title">@doc.DocumentName</h5>
-                            <a href="@doc.FilePath" target="_blank" class="btn btn-outline-primary w-100">
+                            <a href="@(apiBase + doc.FilePath)" target="_blank" class="btn btn-outline-primary w-100">
                                 <i class="bi bi-file-earmark-image"></i> Open Document
                             </a>
                         </div>

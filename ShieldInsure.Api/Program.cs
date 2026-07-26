@@ -19,6 +19,8 @@ namespace ShieldInsure.Api
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.ReferenceHandler = ReferenceHandler.IgnoreCycles;
+        // Serialize enums as strings so clients expecting string values don't fail
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
     });
 
             // Swagger

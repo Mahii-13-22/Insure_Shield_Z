@@ -4,6 +4,8 @@
     ViewData["Title"] = "Review Claim & Assign Surveyor";
     Layout = "~/Views/Shared/_Layout.cshtml";
     var availableSurveyors = ViewBag.AvailableSurveyors as IEnumerable<dynamic>;
+    // API base URL where uploaded files are hosted
+    var apiBase = "http://localhost:5220";
 }
 
 <div class="page-header">
@@ -60,7 +62,7 @@
                     <div class="list-group list-group-flush">
                         @foreach (var doc in Model.ClaimDocuments)
                         {
-                            <a href="@doc.FilePath" target="_blank"
+                            <a href="@(apiBase + doc.FilePath)" target="_blank"
                                class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
                                 <div>
                                     <i class="fa-solid fa-file-image text-primary me-2"></i>

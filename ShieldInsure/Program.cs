@@ -5,6 +5,8 @@ using Final_Insure.Services.Implementations;
 using Final_Insure.Services.Interfaces;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
+using System.IO;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,15 +62,26 @@ if (!app.Environment.IsDevelopment())
 
 
 app.UseHttpsRedirection();
+// Serve files from wwwroot (static assets like /uploads/*)
+app.UseStaticFiles();
+// Also serve uploads that live in the API project's wwwroot/uploads so links
+// generated from API data (e.g. /uploads/claims/...) resolve correctly
+var apiWwwroot = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "ShieldInsure.Api", "wwwroot"));
+if (Directory.Exists(apiWwwroot))
+{
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(apiWwwroot),
+        RequestPath = "/uploads"
+    });
+}
 app.UseRouting(); // (Removed the duplicate)
 
 app.UseAuthentication(); // <-- MUST BE BEFORE AUTHORIZATION
 app.UseAuthorization();
 
-app.MapStaticAssets();
 app.MapControllerRoute(
     name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 
 app.Run();

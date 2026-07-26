@@ -10,6 +10,7 @@ using System.Security.Claims;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Final_Insure.Controllers
 {
@@ -22,6 +23,18 @@ namespace Final_Insure.Controllers
         public CustomerController(IHttpClientFactory httpClientFactory)
         {
             _httpClientFactory = httpClientFactory;
+        }
+
+        // Centralized JSON options (case-insensitive + enum-as-string) for all HTTP client JSON calls
+        private JsonSerializerOptions CreateJsonOptions()
+        {
+            var options = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+
+            options.Converters.Add(new JsonStringEnumConverter());
+            return options;
         }
 
 
@@ -52,6 +65,8 @@ namespace Final_Insure.Controllers
             {
                 PropertyNameCaseInsensitive = true
             };
+            // Allow enum values serialized as strings on the API to be deserialized into local enums
+            options.Converters.Add(new JsonStringEnumConverter());
 
             var dashboard = await response.Content.ReadFromJsonAsync<CustomerDashboardResponseDTO>(options);
 
@@ -69,8 +84,11 @@ namespace Final_Insure.Controllers
 
             var client = _httpClientFactory.CreateClient("ShieldInsureApi");
 
+            var options = CreateJsonOptions();
+
             var policies = await client.GetFromJsonAsync<List<Policy>>(
-                $"api/CustomerApi/file-claim/{customerId}");
+                $"api/CustomerApi/file-claim/{customerId}",
+                options);
 
             ViewBag.ActivePolicies = policies;
 
@@ -87,9 +105,12 @@ namespace Final_Insure.Controllers
             {
                 var client = _httpClientFactory.CreateClient("ShieldInsureApi");
 
+                var options = CreateJsonOptions();
+
                 ViewBag.ActivePolicies = await client.GetFromJsonAsync<List<Policy>>
                 (
-                    $"api/CustomerApi/file-claim/{customerId}"
+                    $"api/CustomerApi/file-claim/{customerId}",
+                    options
                 );
 
                 return View(dto);
@@ -157,8 +178,11 @@ namespace Final_Insure.Controllers
         {
             var client = _httpClientFactory.CreateClient("ShieldInsureApi");
 
+            var options = CreateJsonOptions();
+
             var templates = await client.GetFromJsonAsync<List<Policy>>(
-     "api/CustomerApi/buy-policy");
+                "api/CustomerApi/buy-policy",
+                options);
 
             return View(templates);
         }

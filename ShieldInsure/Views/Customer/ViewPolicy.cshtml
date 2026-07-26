@@ -1,4 +1,4 @@
-﻿@model Final_Insure.Models.Policy
+﻿@model Final_Insure.DTOs.ViewPolicyResponseDTO
 @{
     ViewData["Title"] = "Policy Details";
 }
@@ -35,7 +35,7 @@
                 </div>
                 <div class="detail-row">
                     <span class="detail-label">Status</span>
-                    <span class="detail-value"><span class="badge badge-soft-success rounded-pill px-3">Active</span></span>
+                    <span class="detail-value"><span class="badge badge-soft-success rounded-pill px-3">@Model.Status</span></span>
                 </div>
                 <div class="mt-4 d-grid">
                     <a asp-action="Dashboard" class="btn btn-outline-primary fw-bold py-2">

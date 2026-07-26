@@ -177,7 +177,22 @@ namespace ShieldInsure.Api.Controllers
             if (policy == null)
                 return NotFound("Policy not found.");
 
-            return Ok(policy);
+            // Map to a response DTO so enum values (Status) are sent as strings
+            var response = new ViewPolicyResponseDTO
+            {
+                PolicyId = policy.PolicyId,
+                PolicyNumber = policy.PolicyNumber,
+                PolicyType = policy.PolicyType,
+                CoverageAmount = policy.CoverageAmount,
+                PremiumAmount = policy.PremiumAmount,
+                StartDate = policy.StartDate,
+                EndDate = policy.EndDate,
+                Status = policy.Status.ToString(),
+                VehicleRC = policy.VehicleRC,
+                ChassisNumber = policy.ChassisNumber
+            };
+
+            return Ok(response);
         }
 
         // ================= File Claim =================
