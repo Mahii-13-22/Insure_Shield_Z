@@ -185,7 +185,7 @@ namespace Final_Insure.Controllers
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
             // Redirect back to the login page
-            return RedirectToAction("StaffLogin", "Auth");
+            return RedirectToAction("Index", "Home");
         }
     }
 }
