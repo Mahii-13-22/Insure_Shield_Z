@@ -26,7 +26,13 @@ namespace Final_Insure.Services.Implementations
                 AssessedAmount = dto.AssessedAmount,
                 AssessmentRemarks = dto.AssessmentRemarks,
                 AccidentMatchesDescription = dto.AccidentMatchesDescription,
-                AssessedAt = DateTime.UtcNow
+                AssessedAt = DateTime.UtcNow,
+
+                // --- THE FIX: ADDING THE MISSING FIELDS HERE ---
+                CarNumber = dto.CarNumber,
+                GarageDetails = dto.GarageDetails,
+                EvidencePhotoPath = dto.EvidencePhotoPath
+                // -----------------------------------------------
             };
             await _assessmentRepo.AddAsync(assessment);
 

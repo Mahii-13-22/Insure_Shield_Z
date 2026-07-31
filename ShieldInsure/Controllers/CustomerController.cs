@@ -18,7 +18,7 @@ namespace Final_Insure.Controllers
     [Authorize(Roles = "Customer")]
     public class CustomerController : Controller
     {
-        private readonly IHttpClientFactory _httpClientFactory; //
+        private readonly IHttpClientFactory _httpClientFactory; 
 
         public CustomerController(IHttpClientFactory httpClientFactory)
         {

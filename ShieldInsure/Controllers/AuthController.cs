@@ -125,7 +125,6 @@ namespace Final_Insure.Controllers
             }
 
             // Create the new staff user
-            // Create the new staff user
             var staffUser = new User
             {
                 Username = dto.Username,

@@ -19,5 +19,6 @@
         public string ClaimStatus { get; set; } = string.Empty;
 
         public DateTime SubmittedAt { get; set; }
+        public decimal SettledAmount { get; set; } 
     }
 }

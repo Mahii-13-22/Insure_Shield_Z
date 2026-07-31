@@ -994,7 +994,7 @@ a {
 .btn {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 10px;
     font-weight: 600;
     font-size: 0.875rem;
     letter-spacing: 0.1px;

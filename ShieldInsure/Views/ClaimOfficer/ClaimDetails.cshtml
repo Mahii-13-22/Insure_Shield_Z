@@ -87,8 +87,9 @@
         </div>
     </div>
 
-    <!-- Right: Surveyor Assignment Form -->
+    <!-- Right: Surveyor Assignment Form & Document Rejection -->
     <div class="col-lg-4">
+        <!-- Surveyor Assignment Card -->
         <div class="card card-shadow-lg overflow-hidden" style="position:sticky; top:76px;">
             <div class="card-header text-white"
                  style="background:linear-gradient(135deg,#0c387a,#1856b5); border-bottom:none!important;">
@@ -125,5 +126,30 @@
                 </form>
             </div>
         </div>
+
+        <!-- NEW: Reject Documents Card -->
+        <div class="card card-shadow-lg overflow-hidden mt-4" style="border: 1px solid #fecaca;">
+            <div class="card-header text-white bg-danger" style="border-bottom:none!important;">
+                <h5 class="mb-0 fw-700 text-white" style="font-size: 1.1rem;">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> Invalid Documents?
+                </h5>
+            </div>
+            <div class="card-body p-4 bg-white">
+                <form asp-action="RejectInvalidDocs" method="post">
+                    <input type="hidden" name="ClaimId" value="@Model.ClaimId" />
+                    <p class="text-muted mb-3" style="font-size: .85rem;">If the uploaded documents are blurry, missing, or incorrect, reject the claim here.</p>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-dark" style="font-size: .85rem;">Reason for Rejection <span class="text-danger">*</span></label>
+                        <textarea name="Reason" class="form-control bg-light" rows="2" placeholder="e.g., The invoice image is blurry..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-outline-danger w-100 fw-bold py-2">
+                        Reject & Return to Customer <i class="fa-solid fa-xmark ms-2"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+        <!-- End of Reject Card -->
     </div>
-</div>
+</div>.

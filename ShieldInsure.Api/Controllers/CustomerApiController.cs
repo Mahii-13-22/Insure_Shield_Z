@@ -272,6 +272,7 @@ namespace ShieldInsure.Api.Controllers
                 .AsNoTracking()
                 .Include(c => c.Customer)
                 .Include(c => c.Policy)
+                .Include(c => c.SettlementLogs) // <-- 1. ADDED THIS SO IT FETCHES THE SETTLEMENT DATA
                 .FirstOrDefaultAsync(c =>
                     c.CustomerId == customerId &&
                     c.ClaimId == claimId);
@@ -294,7 +295,10 @@ namespace ShieldInsure.Api.Controllers
                 PremiumAmount = claim.Policy?.PremiumAmount ?? 0,
                 ClaimAmount = claim.ClaimAmount,
                 ClaimStatus = claim.ClaimStatus.ToString(),
-                SubmittedAt = claim.SubmittedAt
+                SubmittedAt = claim.SubmittedAt,
+
+                // <-- 2. ADDED THIS TO GET THE FINAL APPROVED AMOUNT
+                SettledAmount = claim.SettlementLogs.OrderByDescending(s => s.ProcessedAt).FirstOrDefault()?.SettlementAmount ?? 0
             };
 
             return Ok(response);

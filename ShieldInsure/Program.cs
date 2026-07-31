@@ -40,15 +40,17 @@ builder.Services.AddScoped<IAssessmentService, AssessmentService>();
 builder.Services.AddScoped<IFraudCheckService, FraudCheckService>();
 builder.Services.AddScoped<IPolicyService, PolicyService>();
 
+
+//This registers the IHttpClientFactory into your application's background services.
 builder.Services.AddHttpClient("ShieldInsureApi", client =>
 {
     client.BaseAddress = new Uri("http://localhost:5220/");
 });
 
 
-// ==========================================
+
 // BUILD THE APP (Configuration is now locked)
-// ==========================================
+
 var app = builder.Build();
 
 

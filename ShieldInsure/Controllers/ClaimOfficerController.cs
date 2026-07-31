@@ -4,10 +4,10 @@ using Final_Insure.Repositories.Interfaces;
 using Final_Insure.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore; // <-- ADDED FOR .Include()
 
 namespace Final_Insure.Controllers
 {
-    // Locks this controller down so ONLY Claim Officers can access it
     [Authorize(Roles = "ClaimOfficer")]
     public class ClaimOfficerController : Controller
     {
@@ -16,28 +16,32 @@ namespace Final_Insure.Controllers
         private readonly IClaimDocumentRepository _docRepo;
         private readonly IClaimService _claimService;
         private readonly IAssessmentRepository _assessmentRepo;
+        private readonly AppDbContext _context; // <-- ADDED
 
         public ClaimOfficerController(
             IClaimRepository claimRepo,
             IUserRepository userRepo,
             IClaimDocumentRepository docRepo,
             IClaimService claimService,
-            IAssessmentRepository assessmentRepo)
+            IAssessmentRepository assessmentRepo,
+            AppDbContext context) // <-- ADDED TO CONSTRUCTOR
         {
             _claimRepo = claimRepo;
             _userRepo = userRepo;
             _docRepo = docRepo;
             _claimService = claimService;
             _assessmentRepo = assessmentRepo;
+            _context = context; // <-- ADDED
         }
 
         // 1. GET: Show claims needing attention
         [HttpGet]
         public async Task<IActionResult> Dashboard()
         {
-            // Fetch ALL claims so our new Dashboard UI can sort them into the 4 buckets
-            // (New, In Investigation, Ready for Decision, History)
-            var allClaims = await _claimRepo.GetAllAsync();
+            // THE FIX: Use _context to ensure we fetch the SettlementLogs for the Dashboard table!
+            var allClaims = await _context.Claims
+                .Include(c => c.SettlementLogs)
+                .ToListAsync();
 
             return View(allClaims);
         }
@@ -46,14 +50,10 @@ namespace Final_Insure.Controllers
         [HttpGet]
         public async Task<IActionResult> ClaimDetails(int claimId)
         {
-            // Fetch the claim using your Repository
             var claim = await _claimRepo.GetByIdAsync(claimId);
             if (claim == null) return NotFound();
 
-            // Fetch a list of all Surveyors using your Repository
             var allSurveyors = await _userRepo.GetUsersByRoleAsync(UserRole.Surveyor);
-
-            // Only pass APPROVED Surveyors to the view
             ViewBag.AvailableSurveyors = allSurveyors.Where(u => u.IsApproved).ToList();
 
             return View(claim);
@@ -63,37 +63,29 @@ namespace Final_Insure.Controllers
         [HttpPost]
         public async Task<IActionResult> AssignSurveyor(int claimId, int surveyorId)
         {
-            // We map the incoming data directly into your existing DTO
             var dto = new AssignSurveyorDTO
             {
                 ClaimId = claimId,
                 SurveyorId = surveyorId
             };
 
-            // We use your existing Service to handle the database save and status update!
             await _claimService.MoveToSurveyorAsync(dto);
 
             TempData["SuccessMessage"] = $"Claim #{claimId} has been successfully assigned to the Surveyor.";
             return RedirectToAction("Dashboard");
         }
 
-        // =========================================================================
-        // NEW: 3A. GET: View Documents before assignment
-        // =========================================================================
+        // 3A. GET: View Documents before assignment
         [HttpGet]
         public async Task<IActionResult> ViewDocuments(int claimId)
         {
             var claim = await _claimRepo.GetByIdAsync(claimId);
             if (claim == null) return NotFound();
 
-            // Return the claim to a view so the officer can see the attached docs.
-            // Note: Make sure your GetByIdAsync method Includes the ClaimDocuments.
             return View(claim);
         }
 
-        // =========================================================================
-        // NEW: 3B. POST: Reject claim due to bad documents
-        // =========================================================================
+        // 3B. POST: Reject claim due to bad documents
         [HttpPost]
         public async Task<IActionResult> RejectInvalidDocs(int ClaimId, string Reason)
         {
@@ -106,10 +98,7 @@ namespace Final_Insure.Controllers
             var claim = await _claimRepo.GetByIdAsync(ClaimId);
             if (claim == null) return NotFound();
 
-            // Set the remarks explaining why it was rejected
             claim.OfficerRemarks = Reason + " - Docs are inappropriate, please file a new claim with correct docs.";
-
-            // Completely reject the claim instead of waiting for re-upload
             claim.ClaimStatus = ClaimStatus.Rejected;
 
             await _claimRepo.UpdateAsync(claim);
@@ -122,30 +111,29 @@ namespace Final_Insure.Controllers
         [HttpGet]
         public async Task<IActionResult> ProcessSettlement(int claimId)
         {
-            var claim = await _claimRepo.GetByIdAsync(claimId);
+            // THE FIX: Use _context to bring in both ClaimDocuments and FraudChecks
+            var claim = await _context.Claims
+                .Include(c => c.ClaimDocuments)
+                .Include(c => c.FraudChecks)
+                .FirstOrDefaultAsync(c => c.ClaimId == claimId);
+
             if (claim == null) return NotFound();
 
-            // 1. Fetch the Surveyor's Assessment from the database
-            // (If you don't have _assessmentRepo injected here, you can inject it in the constructor, 
-            // or use _context.Assessments.FirstOrDefaultAsync...)
             var assessment = await _assessmentRepo.GetAssessmentByClaimIdAsync(claimId);
 
-            // 2. Pass BOTH to the view so the UI can display them side-by-side
             ViewBag.ClaimData = claim;
             ViewBag.AssessmentData = assessment;
 
-            // 3. Set the default Settlement Amount to the SURVEYOR'S assessed amount!
             decimal suggestedAmount = assessment != null ? assessment.AssessedAmount : claim.ClaimAmount;
 
             var dto = new ProcessSettlementDTO
             {
                 ClaimId = claimId,
-                SettlementAmount = suggestedAmount // <-- THIS FIXES BUG 3 (Right Side Form)
+                SettlementAmount = suggestedAmount
             };
 
             return View(dto);
         }
-
         // 5. POST: Finalize the claim
         [HttpPost]
         public async Task<IActionResult> ProcessSettlement(ProcessSettlementDTO dto)
@@ -172,7 +160,7 @@ namespace Final_Insure.Controllers
             return RedirectToAction("ProcessSettlement", new { claimId = doc.ClaimId });
         }
 
-        // 7. POST: Reject a claim immediately (used when documents are invalid)
+        // 7. POST: Reject a claim immediately
         [HttpPost]
         public async Task<IActionResult> RejectClaim(int claimId, string? reason)
         {
@@ -190,9 +178,11 @@ namespace Final_Insure.Controllers
         [HttpGet]
         public async Task<IActionResult> PaymentReceipt(int claimId)
         {
-            var claim = await _claimRepo.GetByIdAsync(claimId);
+            // THE FIX: Added .Include() so the Receipt knows the final SettlementAmount
+            var claim = await _context.Claims
+                .Include(c => c.SettlementLogs)
+                .FirstOrDefaultAsync(c => c.ClaimId == claimId);
 
-            // If the claim doesn't exist in the database, this triggers the "Not Found" error!
             if (claim == null) return NotFound();
 
             return View(claim);
