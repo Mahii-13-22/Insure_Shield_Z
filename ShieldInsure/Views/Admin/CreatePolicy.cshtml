@@ -47,8 +47,10 @@
                         </div>
 
                         <div>
-                            <label asp-for="PremiumAmount" class="form-label" style="font-size:.65rem; margin-bottom:2px; font-weight:700; color:#475569;">Monthly Premium ($) <span class="text-danger">*</span></label>
-                            <input asp-for="PremiumAmount" type="number" step="0.01" class="form-control shadow-none" placeholder="150.00" required style="font-size:.75rem; padding: 4px 8px; min-height: 28px; border-radius: 6px; width:100%; box-sizing:border-box;" />
+                            <!-- Changed "Monthly" to "Annual" -->
+                            <label asp-for="PremiumAmount" class="form-label" style="font-size:.65rem; margin-bottom:2px; font-weight:700; color:#475569;">Annual Premium (Auto 5%) <span class="text-danger">*</span></label>
+
+                            <input asp-for="PremiumAmount" type="number" step="0.01" class="form-control shadow-none bg-light" readonly placeholder="Calculates automatically" required style="font-size:.75rem; padding: 4px 8px; min-height: 28px; border-radius: 6px; width:100%; box-sizing:border-box;" />
                             <span asp-validation-for="PremiumAmount" class="text-danger" style="font-size:.65rem;"></span>
                         </div>
 
@@ -59,8 +61,10 @@
                         </div>
 
                         <div>
-                            <label asp-for="EndDate" class="form-label" style="font-size:.65rem; margin-bottom:2px; font-weight:700; color:#475569;">End Date <span class="text-danger">*</span></label>
-                            <input asp-for="EndDate" type="date" class="form-control shadow-none" required style="font-size:.75rem; padding: 4px 8px; min-height: 28px; border-radius: 6px; width:100%; box-sizing:border-box;" />
+                            <label asp-for="EndDate" class="form-label" style="font-size:.65rem; margin-bottom:2px; font-weight:700; color:#475569;">End Date (Auto 1 Year) <span class="text-danger">*</span></label>
+
+                            <!-- Added readonly and bg-light class -->
+                            <input asp-for="EndDate" type="date" class="form-control shadow-none bg-light" readonly required style="font-size:.75rem; padding: 4px 8px; min-height: 28px; border-radius: 6px; width:100%; box-sizing:border-box;" />
                             <span asp-validation-for="EndDate" class="text-danger" style="font-size:.65rem;"></span>
                         </div>
 
@@ -80,3 +84,41 @@
         </div>
     </div>
 </div>
+
+
+<!-- JavaScript to auto-calculate the Premium AND End Date -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // --- PREMIUM AUTO-CALCULATION ---
+        const coverageInput = document.getElementById('CoverageAmount');
+        const premiumInput = document.getElementById('PremiumAmount');
+
+        coverageInput.addEventListener('input', function(e) {
+            let coverage = parseFloat(e.target.value) || 0;
+            let premium = coverage * 0.05; // 5% Annual Premium
+            premiumInput.value = premium.toFixed(2);
+        });
+
+        // --- DATE AUTO-CALCULATION (1 Year Term) ---
+        const startDateInput = document.getElementById('StartDate');
+        const endDateInput = document.getElementById('EndDate');
+
+        startDateInput.addEventListener('change', function(e) {
+            if (e.target.value) {
+                // 1. Get the date the admin selected
+                let startDate = new Date(e.target.value);
+
+                // 2. Add exactly 1 year to that date
+                startDate.setFullYear(startDate.getFullYear() + 1);
+
+                // 3. Format it back to YYYY-MM-DD so the HTML input can read it
+                let year = startDate.getFullYear();
+                let month = String(startDate.getMonth() + 1).padStart(2, '0');
+                let day = String(startDate.getDate()).padStart(2, '0');
+
+                // 4. Lock the answer into the End Date box!
+                endDateInput.value = `${year}-${month}-${day}`;
+            }
+        });
+    });
+</script>

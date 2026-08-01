@@ -69,6 +69,10 @@ namespace Final_Insure.Controllers
         {
             if (ModelState.IsValid)
             {
+                // SECURITY FIX: Calculate the Premium dynamically on the backend (5% of Coverage)
+                // This guarantees the premium is always correct and cannot be hacked.
+                newPolicy.PremiumAmount = newPolicy.CoverageAmount * 0.05m;
+
                 // Add to database and save
                 _context.Policies.Add(newPolicy);
                 await _context.SaveChangesAsync();

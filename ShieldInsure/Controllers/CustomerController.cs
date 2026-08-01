@@ -104,20 +104,16 @@ namespace Final_Insure.Controllers
             if (!ModelState.IsValid)
             {
                 var client = _httpClientFactory.CreateClient("ShieldInsureApi");
-
                 var options = CreateJsonOptions();
-
                 ViewBag.ActivePolicies = await client.GetFromJsonAsync<List<Policy>>
                 (
                     $"api/CustomerApi/file-claim/{customerId}",
                     options
                 );
-
                 return View(dto);
             }
 
             var apiClient = _httpClientFactory.CreateClient("ShieldInsureApi");
-
             using var form = new MultipartFormDataContent();
 
             form.Add(new StringContent(dto.PolicyId.ToString()), nameof(dto.PolicyId));
@@ -157,18 +153,32 @@ namespace Final_Insure.Controllers
 
             if (!response.IsSuccessStatusCode)
             {
-                ModelState.AddModelError("", "Unable to submit claim.");
+                // Read the exact error message sent back from the API
+                var errorMessage = await response.Content.ReadAsStringAsync();
+
+                // If it contains the error we wrote in the ClaimService, attach it to ClaimAmount
+                if (!string.IsNullOrEmpty(errorMessage) && errorMessage.Contains("remaining policy coverage"))
+                {
+                    ModelState.AddModelError("ClaimAmount", errorMessage);
+                }
+                else
+                {
+                    ModelState.AddModelError("", "Unable to submit claim. Please check your details.");
+                }
+
+                // THE FIX: Adding the JSON options to prevent the Enum deserialization crash
+                var options = CreateJsonOptions();
 
                 ViewBag.ActivePolicies = await apiClient.GetFromJsonAsync<List<Policy>>
                 (
-                    $"api/CustomerApi/file-claim/{customerId}"
+                    $"api/CustomerApi/file-claim/{customerId}",
+                    options
                 );
 
                 return View(dto);
             }
 
             TempData["SuccessMessage"] = "Claim submitted successfully.";
-
             return RedirectToAction(nameof(Dashboard));
         }
 

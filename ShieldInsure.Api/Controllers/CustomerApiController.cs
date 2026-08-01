@@ -207,18 +207,33 @@ namespace ShieldInsure.Api.Controllers
 
         [HttpPost("file-claim/{customerId}")]
         public async Task<IActionResult> FileClaim(
-            int customerId,
-            [FromForm] CreateClaimDTO dto)
+                    int customerId,
+                    [FromForm] CreateClaimDTO dto)
         {
             if (!ModelState.IsValid)
                 return BadRequest(ModelState);
 
-            await _claimService.RegisterClaimAsync(dto, customerId);
-
-            return Ok(new
+            try
             {
-                Message = "Claim submitted successfully."
-            });
+                // This will throw an error if the amount is too high!
+                await _claimService.RegisterClaimAsync(dto, customerId);
+
+                return Ok(new
+                {
+                    Message = "Claim submitted successfully."
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                // THIS CATCHES THE COVERAGE ERROR!
+                // It sends the exact error message back to your MVC Controller
+                return BadRequest(ex.Message);
+            }
+            catch (Exception ex)
+            {
+                // Catches any other random errors
+                return StatusCode(500, "An unexpected error occurred while submitting the claim.");
+            }
         }
 
         // ================= View Claim =================

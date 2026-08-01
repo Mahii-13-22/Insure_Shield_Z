@@ -18,13 +18,14 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label asp-for="PolicyId" class="form-label">Select Policy <span class="text-danger">*</span></label>
-                            <select asp-for="PolicyId" class="form-select" required>
+                            <select asp-for="PolicyId" class="form-select" id="policyDropdown" required>
                                 <option value="">— Choose Active Policy —</option>
                                 @if (ViewBag.ActivePolicies != null)
                                 {
                                     foreach (var policy in ViewBag.ActivePolicies)
                                     {
-                                        <option value="@policy.PolicyId">@policy.PolicyType — @policy.PolicyNumber</option>
+                                        <!-- THE FIX: Added data-coverage so JS knows the limit -->
+                                        <option value="@policy.PolicyId" data-coverage="@policy.CoverageAmount">@policy.PolicyType — @policy.PolicyNumber</option>
                                     }
                                 }
                             </select>
@@ -91,7 +92,7 @@
 
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                         <a asp-action="Dashboard" class="btn btn-outline-secondary px-4">Cancel</a>
-                        <button type="submit" class="btn btn-brand px-5 fw-bold py-2">
+                        <button type="submit" id="submitClaimBtn" class="btn btn-brand px-5 fw-bold py-2">
                             <i class="fa-solid fa-paper-plane me-2"></i> Submit Claim
                         </button>
                     </div>
@@ -101,3 +102,44 @@
         </div>
     </div>
 </div>
+
+
+@section Scripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const policyDropdown = document.getElementById('policyDropdown');
+            const claimAmountInput = document.getElementById('ClaimAmount');
+            const submitBtn = document.getElementById('submitClaimBtn');
+
+            // Create a dedicated span for our instant JS error
+            const errorSpan = document.createElement('span');
+            errorSpan.className = "text-danger fw-bold mt-1 d-block";
+            errorSpan.style.fontSize = "0.85rem";
+            claimAmountInput.parentNode.appendChild(errorSpan);
+
+            function validateAmount() {
+                // Clear previous errors
+                errorSpan.innerText = "";
+                submitBtn.disabled = false;
+
+                const selectedOption = policyDropdown.options[policyDropdown.selectedIndex];
+
+                // If no policy is selected yet, do nothing
+                if (!selectedOption.value) return;
+
+                const maxCoverage = parseFloat(selectedOption.getAttribute('data-coverage')) || 0;
+                const requestedAmount = parseFloat(claimAmountInput.value) || 0;
+
+                // INSTANT CHECK!
+                if (requestedAmount > maxCoverage) {
+                    errorSpan.innerText = `Warning: The requested amount exceeds the total policy coverage of $${maxCoverage}.`;
+                    submitBtn.disabled = true; // Stop them from clicking submit!
+                }
+            }
+
+            // Listen for when they type a number OR change the dropdown
+            claimAmountInput.addEventListener('input', validateAmount);
+            policyDropdown.addEventListener('change', validateAmount);
+        });
+    </script>
+}
